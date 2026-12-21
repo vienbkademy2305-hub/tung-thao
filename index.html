@@ -197,6 +197,16 @@ main#stage{padding:24px;display:flex;justify-content:center;align-items:flex-sta
 .blk{position:relative;overflow:hidden}.blk>*:not(.bloom){position:relative;z-index:2}
 .blk>.bloom{width:120px}
 .thx{position:relative}
+/* trình phát nhạc YouTube: ô nhỏ ở góc, chạm để phóng to */
+#ytw{position:fixed;right:12px;bottom:82px;z-index:30;width:60px;height:60px;visibility:hidden}
+body.mus #ytw{visibility:visible}
+#ytm{position:absolute;right:0;bottom:0;width:200px;height:200px;border-radius:44px;overflow:hidden;background:#143D28;box-shadow:0 0 0 7px #fff,0 16px 50px rgba(18,46,31,.5);transform:scale(.3);transform-origin:100% 100%;transition:transform .25s,border-radius .25s,box-shadow .25s}
+#ytm iframe{display:block;width:200px;height:200px;border:0}
+#ytb{position:absolute;inset:0;border:0;background:none;padding:0;font-size:0}
+#ytw.big{width:200px;height:200px}
+#ytw.big #ytm{transform:none;border-radius:16px;box-shadow:0 0 0 3px #fff,0 8px 28px rgba(18,46,31,.4)}
+#ytw.big #ytb{inset:auto 0 calc(100% + 9px) auto;background:#fff;color:var(--ac);font-size:12px;font-weight:600;border-radius:999px;padding:7px 14px;white-space:nowrap;box-shadow:0 2px 10px rgba(18,46,31,.25)}
+@media (min-width:1100px){#ytw{bottom:22px;right:26px}}
 /* ở đầu thiệp: thanh trên trong suốt, chỉ có chữ lồng; cuộn xuống mới hiện menu */
 .inv{--hb:47px}
 .inv .xbar{height:var(--hb);min-height:0;padding-top:0;padding-bottom:0}
@@ -541,6 +551,7 @@ body.liveonly .live{max-width:none;border-radius:0;height:100vh;aspect-ratio:aut
 </div>
 <button id="simbtn" data-a="simTgl">Bảng điều khiển</button>
 <div id="modal"></div>
+<div id="ytw"><div id="ytm"><div id="ytp"></div></div><button id="ytb" data-a="musBig">Phóng to trình phát nhạc</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1001,6 +1012,36 @@ function nameSheet() {
     <div class="note">Ảnh và video bạn đăng sẽ xuất hiện trên màn chiếu tại tiệc cưới và được cô dâu chú rể lưu giữ. Vị trí GPS trong ảnh được xóa trước khi lưu.</div>
     <button class="btn block" data-a="nameOk">Tiếp tục</button><button class="btn gh block" data-a="nameCancel">Để sau</button></div></div>`;
 }
+/* Nhạc nền: phát qua trình phát YouTube chính thức, không tải nhạc về */
+const SONG = { id: 'pBTp2RWxq-s', title: 'I Do – 911' };
+const Y = { p: null, ready: false, want: false, bad: false };
+function musLoad() {
+  if (Y.p || Y.loading || U.liveOnly) return; Y.loading = true;
+  window.onYouTubeIframeAPIReady = () => {
+    Y.p = new YT.Player('ytp', { width: 200, height: 200, videoId: SONG.id, host: 'https://www.youtube-nocookie.com',
+      playerVars: { playsinline: 1, loop: 1, playlist: SONG.id, rel: 0 },
+      events: {
+        onReady: () => { Y.ready = true; Y.p.setVolume(60); if (Y.want) musPlay(); },
+        onStateChange: e => { if (e.data === 1 || e.data === 2) { U.music = e.data === 1; if (e.data === 1) musSize(false); musUI(); } },
+        onError: () => { Y.bad = true; U.music = false; musUI(); }
+      } });
+  };
+  const t = document.createElement('script'); t.src = 'https://www.youtube.com/iframe_api'; t.onerror = () => { Y.bad = true; }; document.head.appendChild(t);
+}
+function musPlay() {
+  Y.want = true; if (!Y.ready || Y.bad) return; Y.p.playVideo(); clearTimeout(Y.t);
+  // iPhone và một số trình duyệt trong ứng dụng chặn tự phát: phóng to trình phát để khách chạm một lần
+  Y.t = setTimeout(() => { if (Y.want && !Y.bad && ![1, 3].includes(Y.p.getPlayerState())) { musSize(true); toast('Chạm nút phát để nghe nhạc'); } }, 3000);
+}
+function musStop() { Y.want = false; clearTimeout(Y.t); if (Y.ready) Y.p.pauseVideo(); U.music = false; musUI(); }
+function musSize(big) { $('#ytw').classList.toggle('big', big); $('#ytb').textContent = big ? 'Thu nhỏ' : 'Phóng to trình phát nhạc'; }
+const musLabel = () => `${ic('note', 16)} ${U.music ? 'Bật' : 'Tắt'}`;
+function musUI() {
+  document.body.classList.toggle('mus', !!Y.p && !Y.bad && isGuest() && !['lock', 'camera'].includes(U.screen));
+  const b = $('.mus[data-a]'); if (b) { b.innerHTML = musLabel(); b.style.cssText = U.music ? '' : 'opacity:.55;text-decoration:line-through'; b.setAttribute('aria-label', U.music ? 'Tắt nhạc' : 'Bật nhạc'); }
+}
+document.addEventListener('visibilitychange', () => { if (!Y.ready || Y.bad) return; if (document.hidden) { if (U.music) { Y.back = true; Y.p.pauseVideo(); } } else if (Y.back) { Y.back = false; Y.p.playVideo(); } });
+
 /* Camera thật: mở khi vào màn Chụp ảnh, tắt khi rời đi */
 function stripHtml() {
   const k = P().key, q = S.queue.filter(x => x.ownerKey === k), m = S.media.filter(x => x.ownerKey === k && x.status !== 'deleted').sort((a, b) => b.ts - a.ts);
@@ -1338,7 +1379,7 @@ function configTab() {
       ${c.steps.map((x, i) => `<div class="cols2">${inp(`cfg.steps.${i}.date`, 'Mốc ' + (i + 1))}${inp(`cfg.steps.${i}.title`, 'Tên mốc')}</div>${inp(`cfg.steps.${i}.text`, 'Kể ngắn')}`).join('')}
       <div class="field"><label>Ảnh cưới (trong thiệp và màn chiếu)</label><div class="row"><img src="${c.cover}" alt="" style="width:48px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--line)"><span class="btn sm sec">Chọn ảnh<input type="file" accept="image/*" data-cover></span></div></div>
       <div class="cols2">${[['groomPhoto', 'Ảnh chú rể', 4], ['bridePhoto', 'Ảnh cô dâu', 7]].map(([k, l, n]) => `<div class="field"><label>${l}</label><div class="row"><img src="${portrait(k)}" alt="" style="width:48px;height:64px;object-fit:cover;border-radius:6px"><span class="btn sm sec">Chọn ảnh<input type="file" accept="image/*" data-cover="${k}"></span></div></div>`).join('')}</div>
-      <div class="note">Nhạc nền: tải tệp MP3 có bản quyền sử dụng (NFR-LGL-001) — chưa mô phỏng trong prototype.</div>
+      <div class="note">Nhạc nền: “${SONG.title}”, phát qua YouTube. Chỉ nghe được khi thiệp chạy trên mạng, không nghe được khi mở file trên máy.</div>
     </div>
     <div>
       <div class="card"><h3 style="font-size:15px">Tiệc mời và hôn lễ</h3><div class="mu xs">Ngày cưới D và đồng hồ đếm ngược lấy theo sự kiện cuối.</div>${c.events.map((e, i) => `<div class="cols2">${inp(`cfg.events.${i}.name`, 'Tên sự kiện')}${inp(`cfg.events.${i}.time`, 'Thời gian', 'datetime-local')}</div>${inp(`cfg.events.${i}.place`, 'Địa điểm')}`).join('<hr style="border:0;border-top:1px solid var(--line)">')}</div>
@@ -1493,6 +1534,7 @@ function render() {
   if (U.modal && U.modal.type === 'import') U.cur = 'import';
   const sc1 = $('#scr'); if (sc1 && (key === U.lastKey || U.backTo)) sc1.scrollTop = U.tops[key] || 0;
   U.lastKey = key; U.backTo = false;
+  if (isGuest()) musLoad(); else if (U.music) musStop(); musUI();
   spy(); renderSim(); renderModal(); syncCam();
   if (U.role === 'live') { U.live.seen = U.live.seen || null; tickLive(); }
 }
@@ -1528,7 +1570,7 @@ const A = {
   /* Bảng giả lập */
   simTgl() { const on = document.body.classList.toggle('simopen'); $('#simbtn').textContent = on ? 'Đóng bảng' : 'Bảng điều khiển'; },
   role(v) { if (v === 'web' || v === 'guest') { U.screen = 'lock'; U.needName = null; U.from = null; } U.role = v; U.modal = null; U.recResult = null; if (v === 'live') U.live = { seen: null, q: [], cur: null, shownAt: 0 }; render(); },
-  persona(v) { U.persona = v; U.from = null; U.tops = {}; U.lastKey = null; U.music = false; U.rsvpForm = null; U.viewer = null; U.inAppOk = false; U.upErrs = []; U.wishErr = U.capErr = ''; U.wishText = U.capText = '';
+  persona(v) { U.persona = v; U.from = null; U.tops = {}; U.lastKey = null; if (Y.p) musStop(); U.music = false; U.rsvpForm = null; U.viewer = null; U.inAppOk = false; U.upErrs = []; U.wishErr = U.capErr = ''; U.wishText = U.capText = '';
     if (v.startsWith('w')) { U.screen = 'camera'; U.needName = P().name ? null : { next: 'camera' }; U.nameText = ''; U.nameErr = ''; } else { U.screen = 'lock'; U.needName = null; }
     render(); },
   clock(v) { S.sim.clock = v; U.rsvpForm = null; save(); render(); },
@@ -1552,11 +1594,13 @@ const A = {
   unlock() {
     if (U.opening) return;
     const p = P(), who = U.persona; if (p.listed && !p.guest.openedAt) { p.guest.openedAt = now().toISOString(); save(); }
+    musPlay(); // gọi ngay trong cú chạm để trình duyệt cho phép phát tiếng
     U.opening = true; const el = $('.lock'); if (el) el.classList.add('opening');
     const calm = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-    setTimeout(() => { U.opening = false; if (U.persona !== who || U.screen !== 'lock') { render(); return; } U.screen = 'invite'; U.music = true; render(); }, calm ? 0 : 1250);
+    setTimeout(() => { U.opening = false; if (U.persona !== who || U.screen !== 'lock') { render(); return; } U.screen = 'invite'; render(); }, calm ? 0 : 1250);
   },
-  music() { U.music = !U.music; render(); },
+  music() { if (Y.bad || !Y.p) { toast(location.protocol === 'file:' ? 'Nhạc chỉ phát khi thiệp chạy trên mạng' : 'Chưa phát được nhạc, bạn thử tải lại trang'); return; } if (U.music) musStop(); else musPlay(); if (U.screen === 'home') render(); },
+  musBig() { musSize(!$('#ytw').classList.contains('big')); },
   go(v) { if (U.screen === 'invite' && v !== 'home') U.from = 'invite'; if (v === 'home') U.from = null; if (v === 'invite') { U.backTo = U.from === 'invite'; U.from = null; } if (v !== 'viewer') U.viewer = null; U.screen = v; if (v === 'album') U.viewer = null; U.wishErr = U.capErr = ''; if (v === 'camera' && !uploadClosed() && !P().name) { U.needName = { next: 'camera' }; U.nameText = ''; U.nameErr = ''; } render(); },
   inAppOk() { U.inAppOk = true; render(); },
   pwaHow() { if (U.pwaHow) { U.pwaOff = true; toast('Đã thêm thiệp vào màn hình chính (giả lập)'); } U.pwaHow = true; render(); },
