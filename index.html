@@ -372,9 +372,19 @@ svg.ic{display:inline-block;vertical-align:middle;flex-shrink:0}
 
 .qbar{display:flex;flex-shrink:0;background:#fff;border-top:1px solid var(--line);padding:6px;gap:4px;z-index:7}
 .qbar button{flex:1;border:0;background:none;border-radius:12px;padding:6px 2px;font-size:12px;font-weight:600;color:var(--ac);display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
-.phone .qbar button{font-size:11px}
+.phone .qbar button,.phone .qbar label{font-size:11px}
 .qbar .pri{background:var(--ac);color:#fff}
-/* màn chụp ảnh: khung ngắm chiếm trọn màn hình, nút chụp to ở giữa */
+/* màn chụp ảnh: mở camera có sẵn của điện thoại */
+.shotpg{padding:16px;max-width:560px;margin:0 auto}
+.bigshot{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--ac);color:#fff;border-radius:24px;padding:34px 16px;text-align:center;cursor:pointer;box-shadow:0 12px 30px rgba(30,90,50,.25)}
+.bigshot b{font-size:22px}.bigshot span{font-size:13px;opacity:.85}
+.bigshot:active{transform:scale(.98)}
+.bigshot input,.qbar label input,.bt label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.row2 .btn{padding:12px 6px}
+.qbar label{position:relative;overflow:hidden;flex:1;border-radius:12px;padding:6px 2px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.qbar label.pri{background:var(--ac);color:#fff}
+.gal .it .st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(18,46,31,.45);color:#fff;font-size:11px}
+/* (cũ) khung ngắm trong trang — không dùng nữa */, nút chụp to ở giữa */
 .scr.camon{display:flex;flex-direction:column;background:#0D1F16!important;overflow:hidden}
 .scr.camon>.ah{flex-shrink:0;width:100%}
 .scr.camon>.cam{flex:1 1 0;min-height:0;width:100%}
@@ -456,7 +466,7 @@ body.webonly aside.sim{display:none}
   .webw .xbar button{font-size:14px;padding:8px 11px}
   .webw .xbar .navrsvp{display:block;background:var(--ac);color:#fff;border-color:var(--ac);padding:9px 18px}
   .webw .qbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);border:1px solid var(--line2);border-radius:20px;gap:6px;box-shadow:0 8px 28px rgba(18,46,31,.2)}
-  .webw .qbar button{flex-direction:row;white-space:nowrap;padding:10px 16px;font-size:14px;gap:8px}
+  .webw .qbar button,.webw .qbar label{flex-direction:row;white-space:nowrap;padding:10px 16px;font-size:14px;gap:8px}
   .webw .thx{padding-bottom:130px!important}
   .webw .inv{font-size:16px}
   .webw .inv{--hb:64px}
@@ -902,9 +912,11 @@ function guestView() {
   return phone(body, banner);
 }
 
+/* đã có tên thì bấm là mở thẳng camera của máy; chưa có tên thì sang trang chụp để hỏi tên trước */
+const shotBtn = (cls, inner) => uploadClosed() ? '' : P().name ? `<label class="${cls}">${inner}<input type="file" accept="image/*" capture="environment" aria-label="Chụp ảnh" data-file data-shot></label>` : `<button class="${cls}" data-a="go" data-v="camera">${inner}</button>`;
 function quickBar() {
   const n = S.queue.filter(q => q.ownerKey === P().key).length;
-  return `<nav class="qbar" aria-label="Chức năng"><button class="pri" data-a="go" data-v="camera">${ic('cam')}Chụp ảnh${n ? ` (${n})` : ''}</button>${P().listed ? `<button data-a="jump" data-v="xn">${ic('check')}Xác nhận</button>` : ''}<button data-a="go" data-v="album">${ic('img')}Album</button><button data-a="jump" data-v="chuc">${ic('chat')}Lời chúc</button></nav>`;
+  return `<nav class="qbar" aria-label="Chức năng">${shotBtn('pri', `${ic('cam')}Chụp ảnh${n ? ` (${n})` : ''}`)}${P().listed ? `<button data-a="jump" data-v="xn">${ic('check')}Xác nhận</button>` : ''}<button data-a="go" data-v="album">${ic('img')}Album</button><button data-a="jump" data-v="chuc">${ic('chat')}Lời chúc</button></nav>`;
 }
 function cdText() {
   const n = now(), D = new Date(S.config.date), diff = D - n;
@@ -1010,7 +1022,7 @@ function inviteScr() {
         <h1 class="names">${esc(c.groom)}<i>&amp;</i>${esc(c.bride)}</h1>
         <div class="dt">${dateDots()}</div><div class="sm" style="margin-top:4px">${esc(t.to)}</div></div>
       <div class="lo"><div id="cdb">${cdBoxes()}</div>
-        <div class="bt">${p.listed ? '<button class="btn" data-a="jump" data-v="xn">Xác nhận tham dự</button>' : '<button class="btn" data-a="go" data-v="camera">Chụp ảnh</button>'}<button class="btn gl" data-a="jump" data-v="le">Xem địa điểm</button></div></div>
+        <div class="bt">${p.listed ? '<button class="btn" data-a="jump" data-v="xn">Xác nhận tham dự</button>' : shotBtn('btn', 'Chụp ảnh')}<button class="btn gl" data-a="jump" data-v="le">Xem địa điểm</button></div></div>
       <button class="dn" data-a="jump" data-v="doi">Cuộn xuống ↓</button></header>
     <section class="blk" id="s-doi">${hd('Cô dâu và chú rể', 'Kính mời bạn đến chung vui cùng hai gia đình')}
       <div class="couple"><div class="rv"><img class="ava" src="${portrait('groomPhoto')}" alt="Chú rể"><div class="sm mu">Chú rể</div><h3>${esc(c.groomFull)}</h3><div class="sm mu">${fam(c.familyGroom)}</div></div><div class="hrt">${HRT}</div><div class="rv"><img class="ava" src="${portrait('bridePhoto')}" alt="Cô dâu"><div class="sm mu">Cô dâu</div><h3>${esc(c.brideFull)}</h3><div class="sm mu">${fam(c.familyBride)}</div></div></div></section>
@@ -1131,7 +1143,7 @@ function lastHtml() { // ảnh vừa chụp + số ảnh, bấm để xem album
   const k = P().key, q = S.queue.filter(x => x.ownerKey === k), m = S.media.filter(x => x.ownerKey === k && x.status !== 'deleted').sort((a, b) => b.ts - a.ts), l = q[q.length - 1] || m[0], n = q.length + m.length;
   return l ? `<img src="${l.data}" alt="">${n} ảnh` : `<span class="bx">${ic('img', 24)}</span>Album`;
 }
-const camLive = () => !S.sim.inApp && !U.camErr && !uploadClosed();
+const camLive = () => false; // dùng camera của máy thay cho khung ngắm trong trang
 /* mở đúng camera trước hoặc sau; máy không khai báo trước/sau thì chọn theo tên hoặc thứ tự camera */
 async function openCam(face) {
   const size = { width: { ideal: 1920 }, height: { ideal: 1080 } }, md = navigator.mediaDevices, get = v => md.getUserMedia({ video: { ...size, ...v }, audio: false });
@@ -1143,7 +1155,7 @@ async function openCam(face) {
     return get(d && d.deviceId ? { deviceId: { exact: d.deviceId } } : {});
   }
 }
-const camHere = () => isGuest() && U.screen === 'camera' && !U.needName && P().valid && !uploadClosed() && !S.sim.inApp;
+const camHere = () => false && isGuest() && U.screen === 'camera' && !U.needName && P().valid && !uploadClosed() && !S.sim.inApp;
 function stopCam() { if (U.cam) U.cam.getTracks().forEach(t => t.stop()); U.cam = null; }
 async function syncCam() {
   if (!camHere()) { stopCam(); if (U.screen !== 'camera') U.camErr = ''; return; }
@@ -1164,18 +1176,16 @@ async function syncCam() {
 function camScr() {
   const p = P(), used = quotaUsed(), pend = S.queue.filter(q => q.ownerKey === p.key).length;
   if (uploadClosed()) return ah('Camera') + `<div class="pad"><div class="errbox"><span class="code">ERR-MEM-403-01</span> Album đã đóng nhận ảnh từ 23:59 ngày ${fd(uploadCloseAt())}. Bạn vẫn xem được ảnh đã đăng.</div><button class="btn block" data-a="go" data-v="album">Xem album</button></div>`;
-  const blocked = S.sim.inApp;
-  if (camLive()) return ah('Chụp ảnh') + `<div class="cam" id="cam"><video id="camv" class="${U.camFace === 'user' ? 'fr' : ''}" autoplay playsinline muted></video>
-    <div class="camui">${U.cam && U.camN < 2 ? '<div class="one">Máy này chỉ có một camera</div>' : `<div class="face" role="group" aria-label="Chọn camera"><button data-a="face" data-v="user" class="${U.camFace === 'user' ? 'on' : ''}" ${U.cam ? '' : 'disabled'}>Cam trước</button><button data-a="face" data-v="environment" class="${U.camFace !== 'user' ? 'on' : ''}" ${U.cam ? '' : 'disabled'}>Cam sau</button></div>`}
-      <div class="ctl"><button class="tb" id="last" data-a="go" data-v="album">${lastHtml()}</button><button class="shut" data-a="shoot" ${U.cam ? '' : 'disabled'}><i></i>${U.cam ? 'Chụp' : 'Đang mở…'}</button><span class="tb"><span class="bx">${ic('img', 24)}</span>Thư viện<input type="file" aria-label="Chọn từ thư viện" accept="image/*,video/*,.heic,.heif,.mov" multiple data-file></span></div>
-      <div class="camft"><span>Đã đăng <span id="camUsed">${used}</span>/50 ảnh</span><span class="v">Quay video<input type="file" aria-label="Quay video" accept="video/*" capture="environment" data-file></span></div></div></div>`;
-  return ah('Chụp ảnh') + `<div class="pad"><div class="errbox"><span class="code">ERR-MEM-403-02</span> ${blocked ? 'Zalo đang chặn camera. Bạn có thể chọn ảnh từ thư viện, hoặc mở thiệp bằng trình duyệt để chụp trực tiếp.' : esc(U.camErr)}</div>
-      ${blocked ? '' : `<button class="btn block" data-a="camRetry">Bật lại camera</button><span class="btn sec block">${ic('cam', 18)} Chụp bằng ứng dụng máy ảnh<input type="file" accept="image/*" capture="environment" data-file></span>`}
-      <span class="btn sec block">${ic('vid', 18)} Quay hoặc chọn video<input type="file" accept="video/*" capture="environment" data-file></span>
-      <span class="btn sec block">${ic('img', 18)} Chọn từ thư viện (nhiều tệp)<input type="file" accept="image/*,video/*,.heic,.heif,.mov" multiple data-file></span>
-      ${U.webOnly ? '' : '<button class="btn gh block" data-a="fakeShot">Tạo ảnh mẫu (khi máy không có camera)</button>'}
-      ${pend ? `<button class="btn gh block" data-a="go" data-v="queue">${pend} tệp đang chờ tải lên ›</button>` : ''}
-      <div class="note">Đã đăng <b>${used}/50</b> tệp · Nhận ảnh đến 23:59 ngày ${fd(uploadCloseAt())}<br>Ảnh JPG, PNG, HEIC, WEBP ≤ 20 MB · Video MP4, MOV ≤ 60 giây và ≤ 200 MB</div></div>`;
+  const k = p.key, mine = [...S.queue.filter(x => x.ownerKey === k).reverse().map(x => ({ d: x.data, up: 1 })), ...S.media.filter(m => m.ownerKey === k && m.status !== 'deleted').sort((a, b) => b.ts - a.ts).map(m => ({ d: m.data, id: m.id }))];
+  return ah('Chụp ảnh') + `<div class="shotpg">
+    ${U.saved ? `<div class="okbox" role="status">${ic('check', 18)} Đã lưu ảnh vào album. Bấm <b>Chụp tiếp</b> để chụp thêm.</div>` : ''}
+    <label class="bigshot">${ic('cam', 46)}<b>${mine.length ? 'Chụp tiếp' : 'Chụp ảnh'}</b><span>Mở camera của điện thoại</span><input type="file" accept="image/*" capture="environment" aria-label="Chụp ảnh" data-file data-shot></label>
+    <div class="row2"><label class="btn sec">${ic('vid', 18)} Quay video<input type="file" accept="video/*" capture="environment" data-file data-shot></label><label class="btn sec">${ic('img', 18)} Từ thư viện<input type="file" accept="image/*,video/*,.heic,.heif,.mov" multiple data-file data-shot></label></div>
+    <p class="mu sm" style="text-align:center">Đổi cam trước hoặc cam sau bằng nút xoay ngay trong camera.</p>
+    ${S.sim.inApp ? '<div class="note">Nếu Zalo không mở được camera, bạn chạm ⋯ → <b>Mở bằng trình duyệt</b>.</div>' : ''}
+    ${mine.length ? `<h4>Ảnh bạn đã chụp (${mine.length})</h4><div class="gal" style="--m:3">${mine.slice(0, 9).map(x => x.up ? `<span class="it" style="background-image:url(${x.d})"><span class="st">Đang lưu…</span></span>` : `<button class="it" data-a="view" data-v="${x.id}" style="background-image:url(${x.d})" aria-label="Xem ảnh"></button>`).join('')}</div>${mine.length > 9 ? '<button class="btn sec block" data-a="go" data-v="album">Xem tất cả</button>' : ''}` : ''}
+    ${U.webOnly ? '' : '<button class="btn gh block" data-a="fakeShot">Tạo ảnh mẫu (khi máy không có camera)</button>'}
+    <div class="note">Đã đăng <b>${used}/50</b> tệp · Nhận ảnh đến 23:59 ngày ${fd(uploadCloseAt())}<br>Ảnh tối đa 20 MB · Video tối đa 60 giây và 200 MB</div></div>`;
 }
 function queueScr() {
   const p = P(), items = S.queue.filter(q => q.ownerKey === p.key);
@@ -1248,7 +1258,7 @@ function videoInfo(file) {
     v.src = url;
   });
 }
-async function processFiles(files) {
+async function processFiles(files, shot) {
   const p = P(); if (!files.length) return;
   if (uploadClosed()) { toast('ERR-MEM-403-01 · Album đã đóng nhận ảnh'); return; }
   let used = quotaUsed(), over = 0, added = 0; const errs = [];
@@ -1270,7 +1280,7 @@ async function processFiles(files) {
   }
   if (over) errs.push(`<span class="code">ERR-MEM-429-01</span> Bạn đã đăng ${used}/50 tệp. ${over} tệp chưa được tải lên do vượt giới hạn.`);
   U.upErrs = errs; save();
-  if (added || errs.length) U.screen = 'queue';
+  if (errs.length) U.screen = 'queue'; else if (added) { if (shot) { U.screen = 'camera'; U.saved = added; U.viewer = null; } else U.screen = 'queue'; }
   render();
 }
 function tickQueue() {
@@ -1291,7 +1301,7 @@ function tickQueue() {
           S.media.push({ id: q.id, ownerKey: q.ownerKey, ownerName: q.ownerName, type: q.type, data: q.data, dur: q.dur, caps: [], hearts: [], status: 'visible', public: false, at: now().toISOString(), ts: t });
           S.queue.splice(S.queue.indexOf(q), 1);
           U.doneN = (U.doneN || 0) + 1;
-          if (!S.queue.some(x => x.ownerKey === q.ownerKey && x.status !== 'failed')) { if (!(U.cam && camHere())) toast(`Đã đăng ${U.doneN} tệp · hiển thị trên màn chiếu trong ≤ 10 giây`); U.doneN = 0; }
+          if (!S.queue.some(x => x.ownerKey === q.ownerKey && x.status !== 'failed')) { if (U.screen === 'camera') { U.doneN = 0; } else if (!(U.cam && camHere())) toast(`Đã đăng ${U.doneN} tệp · hiển thị trên màn chiếu trong ≤ 10 giây`); U.doneN = 0; }
         }
       }
     }
@@ -1664,7 +1674,7 @@ const A = {
   /* Bảng giả lập */
   simTgl() { const on = document.body.classList.toggle('simopen'); $('#simbtn').textContent = on ? 'Đóng bảng' : 'Bảng điều khiển'; },
   role(v) { if (v === 'web' || v === 'guest') { U.screen = 'lock'; U.needName = null; U.from = null; } U.role = v; U.modal = null; U.recResult = null; if (v === 'live') U.live = { seen: null, q: [], cur: null, shownAt: 0 }; render(); },
-  persona(v) { U.persona = v; U.from = null; U.tops = {}; U.lastKey = null; if (Y.p || Y.a) musStop(); U.music = false; U.rsvpForm = null; U.viewer = null; U.inAppOk = false; U.upErrs = []; U.wishErr = U.capErr = ''; U.wishText = U.capText = '';
+  persona(v) { U.saved = 0; U.persona = v; U.from = null; U.tops = {}; U.lastKey = null; if (Y.p || Y.a) musStop(); U.music = false; U.rsvpForm = null; U.viewer = null; U.inAppOk = false; U.upErrs = []; U.wishErr = U.capErr = ''; U.wishText = U.capText = '';
     if (v.startsWith('w') && !LINK_SIDE[v]) { U.screen = 'camera'; U.needName = P().name ? null : { next: 'camera' }; U.nameText = ''; U.nameErr = ''; } else { U.screen = 'lock'; U.needName = null; }
     render(); },
   clock(v) { S.sim.clock = v; U.rsvpForm = null; save(); render(); },
@@ -1695,7 +1705,7 @@ const A = {
   },
   music() { if (!Y.a && (Y.bad || !Y.p)) { toast(location.protocol === 'file:' ? 'Nhạc chỉ phát khi thiệp chạy trên mạng' : 'Chưa phát được nhạc, bạn thử tải lại trang'); return; } if (musOn()) musStop(); else musPlay(); musUI(); if (U.screen === 'home') render(); },
   musBig() { musSize(!$('#ytw').classList.contains('big')); },
-  go(v) { if (U.screen === 'invite' && v !== 'home') U.from = 'invite'; if (v === 'home') U.from = null; if (v === 'invite') { U.backTo = U.from === 'invite'; U.from = null; } if (v !== 'viewer') U.viewer = null; U.screen = v; if (v === 'album') U.viewer = null; U.wishErr = U.capErr = ''; if (v === 'camera' && !uploadClosed() && !P().name) { U.needName = { next: 'camera' }; U.nameText = ''; U.nameErr = ''; } render(); },
+  go(v) { U.saved = 0; if (U.screen === 'invite' && v !== 'home') U.from = 'invite'; if (v === 'home') U.from = null; if (v === 'invite') { U.backTo = U.from === 'invite'; U.from = null; } if (v !== 'viewer') U.viewer = null; U.screen = v; if (v === 'album') U.viewer = null; U.wishErr = U.capErr = ''; if (v === 'camera' && !uploadClosed() && !P().name) { U.needName = { next: 'camera' }; U.nameText = ''; U.nameErr = ''; } render(); },
   inAppOk() { U.inAppOk = true; render(); },
   pwaHow() { if (U.pwaHow) { U.pwaOff = true; toast('Đã thêm thiệp vào màn hình chính (giả lập)'); } U.pwaHow = true; render(); },
   pwaOff() { U.pwaOff = true; render(); },
@@ -1905,7 +1915,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.matches('[data-file]')) { processFiles([...t.files]); t.value = ''; return; }
+  if (t.matches('[data-file]')) { processFiles([...t.files], t.matches('[data-shot]')); t.value = ''; return; }
   if (t.matches('[data-cover]')) { const f = t.files[0]; if (f) resizeImg(f, t.dataset.cover ? 800 : 1400).then(d => { U.cfg[t.dataset.cover || 'cover'] = d; render(); }); return; }
   if (t.matches('[data-imp]')) {
     const f = t.files[0]; if (!f) return; const ext = f.name.split('.').pop().toLowerCase();
