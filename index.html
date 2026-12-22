@@ -1181,7 +1181,7 @@ function camScr() {
     ${U.saved ? `<div class="okbox" role="status">${ic('check', 18)} Đã lưu ảnh vào album. Bấm <b>Chụp tiếp</b> để chụp thêm.</div>` : ''}
     <label class="bigshot">${ic('cam', 46)}<b>${mine.length ? 'Chụp tiếp' : 'Chụp ảnh'}</b><span>Mở camera của điện thoại</span><input type="file" accept="image/*" capture="environment" aria-label="Chụp ảnh" data-file data-shot></label>
     <div class="row2"><label class="btn sec">${ic('vid', 18)} Quay video<input type="file" accept="video/*" capture="environment" data-file data-shot></label><label class="btn sec">${ic('img', 18)} Từ thư viện<input type="file" accept="image/*,video/*,.heic,.heif,.mov" multiple data-file data-shot></label></div>
-    <p class="mu sm" style="text-align:center">Đổi cam trước hoặc cam sau bằng nút xoay ngay trong camera.</p>
+    <p class="mu sm" style="text-align:center">Đổi cam trước hoặc cam sau bằng nút xoay ngay trong camera. Ảnh hiện đúng như lúc bạn ngắm.</p>
     ${S.sim.inApp ? '<div class="note">Nếu Zalo không mở được camera, bạn chạm ⋯ → <b>Mở bằng trình duyệt</b>.</div>' : ''}
     ${mine.length ? `<h4>Ảnh bạn đã chụp (${mine.length})</h4><div class="gal" style="--m:3">${mine.slice(0, 9).map(x => x.up ? `<span class="it" style="background-image:url(${x.d})"><span class="st">Đang lưu…</span></span>` : `<button class="it" data-a="view" data-v="${x.id}" style="background-image:url(${x.d})" aria-label="Xem ảnh"></button>`).join('')}</div>${mine.length > 9 ? '<button class="btn sec block" data-a="go" data-v="album">Xem tất cả</button>' : ''}` : ''}
     ${U.webOnly ? '' : '<button class="btn gh block" data-a="fakeShot">Tạo ảnh mẫu (khi máy không có camera)</button>'}
@@ -1239,10 +1239,14 @@ function invalidScr() {
 /* =========================================================
    6. Xử lý tệp upload
    ========================================================= */
-function resizeImg(file, max = 800) {
+/* iPhone/Android lưu ảnh camera trước không soi gương, khác lúc ngắm → đọc EXIF LensModel để lật lại */
+async function isFrontCam(file) {
+  try { const b = new Uint8Array(await file.slice(0, 131072).arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i++) t += String.fromCharCode(b[i]); return /front[^\x00]{0,24}camera|camera[^\x00]{0,6}front|TrueDepth/i.test(t); } catch (e) { return false; }
+}
+function resizeImg(file, max = 800, mirror = false) {
   return new Promise(res => {
     const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => { const s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .72)); };
+    img.onload = () => { const s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); const x = c.getContext('2d'); if (mirror) { x.translate(c.width, 0); x.scale(-1, 1); } x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .72)); };
     img.onerror = () => { URL.revokeObjectURL(url); res(ph(file.name.slice(0, 18), 5)); };
     img.src = url;
   });
@@ -1258,7 +1262,7 @@ function videoInfo(file) {
     v.src = url;
   });
 }
-async function processFiles(files, shot) {
+async function processFiles(files, shot, cam = false) {
   const p = P(); if (!files.length) return;
   if (uploadClosed()) { toast('ERR-MEM-403-01 · Album đã đóng nhận ảnh'); return; }
   let used = quotaUsed(), over = 0, added = 0; const errs = [];
@@ -1275,7 +1279,7 @@ async function processFiles(files, shot) {
       if (vi.dur > 60) { errs.push(`<span class="code">ERR-MEM-422-01</span> Video "${esc(f.name)}" dài ${Math.round(vi.dur)} giây, vượt 60 giây. Vui lòng cắt ngắn rồi đăng lại.`); continue; }
       item.dur = Math.round(vi.dur); item.data = vi.poster || ph('Video ' + item.dur + 's', 6);
     } else if (ext === 'heic' || ext === 'heif') { item.data = ph('HEIC · ' + f.name.slice(0, 14), 7); }
-    else item.data = await resizeImg(f);
+    else item.data = await resizeImg(f, 800, cam && await isFrontCam(f));
     S.queue.push(item); used++; added++;
   }
   if (over) errs.push(`<span class="code">ERR-MEM-429-01</span> Bạn đã đăng ${used}/50 tệp. ${over} tệp chưa được tải lên do vượt giới hạn.`);
@@ -1915,7 +1919,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.matches('[data-file]')) { processFiles([...t.files], t.matches('[data-shot]')); t.value = ''; return; }
+  if (t.matches('[data-file]')) { processFiles([...t.files], t.matches('[data-shot]'), t.hasAttribute('capture')); t.value = ''; return; }
   if (t.matches('[data-cover]')) { const f = t.files[0]; if (f) resizeImg(f, t.dataset.cover ? 800 : 1400).then(d => { U.cfg[t.dataset.cover || 'cover'] = d; render(); }); return; }
   if (t.matches('[data-imp]')) {
     const f = t.files[0]; if (!f) return; const ext = f.name.split('.').pop().toLowerCase();
